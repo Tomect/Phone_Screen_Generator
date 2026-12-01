@@ -22,3 +22,11 @@ output/
 *.JPEG
 *.PNG
 *.HEIC
+
+videos/
+*.webm
+*.mkv
+*.avi
+*.m4v
+*.MOV
+*.MP4

@@ -11,7 +11,7 @@ from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 
 def number(value, name, minimum=0):
@@ -85,8 +85,8 @@ def mode_of(config):
     if not isinstance(config, dict):
         raise ValueError("Configuration must be a JSON object")
     mode = config.get("mode", "messages")
-    if mode not in ("messages", "document", "gallery"):
-        raise ValueError("mode must be messages, document or gallery")
+    if mode not in ("messages", "document", "gallery", "short_video"):
+        raise ValueError("mode must be messages, document, gallery or short_video")
     return mode
 
 
@@ -139,6 +139,9 @@ def dimensions(config, width=None, height=None):
 def render(config, output, width=None, height=None, fps=None, preview=None):
     mode = mode_of(config)
     width, height = dimensions(config, width, height)
+    if mode == "short_video":
+        from short_video import render_feed
+        return render_feed(config, output, width, height, fps, preview)
     if mode == "gallery":
         from gallery import render_gallery
         folder, duration, gallery_fps, seed = gallery_settings(config, fps, preview)
@@ -218,7 +221,12 @@ def main():
     args = parser.parse_args()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8-sig"))
-        if mode_of(config) == "gallery":
+        if mode_of(config) == "short_video":
+            from short_video import prepare, plan
+            config["_base"] = str(args.config.resolve().parent)
+            clips, settings = prepare(config, args.fps, args.preview)
+            duration = settings["frames"] / settings["fps"]
+        elif mode_of(config) == "gallery":
             folder = config.get("photos")
             if not isinstance(folder, str) or not folder.strip():
                 raise ValueError("photos must specify a folder")

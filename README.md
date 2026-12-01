@@ -1,6 +1,6 @@
 # Phone Screen Generator
 
-Offline scripted messaging, document and photo gallery video generator for theatre projection, originally developed for Dear Evan Hansen (Phones 3, 4 and 5).
+Offline scripted messaging, document, photo gallery and short-video video generator for theatre projection, originally developed for Dear Evan Hansen (Phones 3, 4 and 5).
 
 **AI development disclosure:** This application is AI-generated, developed with ChatGPT assistance. Review the source and test output before use in production.
 
@@ -78,7 +78,7 @@ Fields: title (toolbar), heading (page), content (plain text), orientation (land
 .venv/bin/python conversation.py example_document.json -o Phone4.mov
 ```
 
-Version 1.2.0 adds document mode. Existing messaging configuration and CLI are retained. TikTok is not implemented.
+Version 1.2.0 adds document mode. Existing messaging configuration and CLI are retained. Short-video mode is available from v1.4.0.
 
 ## Gallery mode (Phone 3)
 
@@ -93,4 +93,17 @@ Copy example_gallery.json and set photos to a directory relative to the JSON fil
 .venv/bin/python conversation.py example_gallery.json -o Phone3.mov
 ```
 
-Gallery previews are at least six seconds. The gallery returns to its opening grid before looping. No photos are bundled. Standalone gallery.py CLI remains available. Existing messages and documents are unchanged. TikTok remains pending.
+Gallery previews are at least six seconds. The gallery returns to its opening grid before looping. No photos are bundled. Standalone gallery.py CLI remains available. Existing messages and documents are unchanged. 
+
+## Short-video mode (Phone 2)
+
+Version 1.4.0 adds an offline TikTok-inspired feed. AI-generated development. Run **Create Short Video Config.command** to scan a folder recursively and create editable JSON. Existing files are not overwritten. Or run:
+
+```sh
+python3 short_video.py /path/to/videos -o private/feed.json
+.venv/bin/python conversation.py private/feed.json --validate
+.venv/bin/python conversation.py private/feed.json --preview 20 -o Preview.mov
+.venv/bin/python conversation.py private/feed.json -o Phone2.mov
+```
+
+Paths are relative to the configuration file. Edit username, description (Unicode/emoji), likes, comments, bookmarks, shares, optional profile_picture, sound, enabled, fit (cover/contain), and scroll (immediate/most/replay/random). Null or empty counts generate seeded values; zero is explicit. Ratios per 10 likes: 1 comment, 2 bookmarks, 0.5 shares, with configurable variation. Random viewing never immediately skips; only explicit immediate entries do. Most watches 70–95%; replay watches 110–140%. Default random weights 70/30. Videos reshuffle each pass; viewing duration is sampled again, but engagement metadata and simulated likes/bookmarks persist. Target duration is frame-rounded; final visit can be truncated. Default 300 seconds, 958 × 1500, 30 fps, silent ProRes 422 LT. Source audio is not supported. Smooth vertical swipe uses a held outgoing frame and playing incoming video. A progress bar resets at source loop boundaries. The last frame does not seamlessly join the first; QLab looping will restart the feed. No rotating sound disc in this version. Temporary normalised copies require disk space. Keep private videos and JSON in ignored private/ or videos/ directories. No network required after installation.

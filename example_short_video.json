@@ -1,0 +1,34 @@
+{
+  "mode": "short_video",
+  "orientation": "portrait",
+  "clock": "",
+  "duration": 300,
+  "fps": 30,
+  "seed": 2026,
+  "shuffle": true,
+  "audio": false,
+  "scroll_probabilities": {
+    "most": 0.7,
+    "replay": 0.3
+  },
+  "engagement_variation": 0.35,
+  "like_probability": 0.15,
+  "bookmark_probability": 0.06,
+  "transition_seconds": 0.3,
+  "videos": [
+    {
+      "file": "videos/example.mp4",
+      "username": "jaredonline",
+      "description": "Another Monday at school 💀",
+      "likes": 12400,
+      "comments": null,
+      "bookmarks": null,
+      "shares": null,
+      "profile_picture": null,
+      "sound": "Original sound",
+      "scroll": "random",
+      "fit": "cover",
+      "enabled": true
+    }
+  ]
+}
