@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Messages</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"Arial","Noto Sans","Apple Color Emoji","Noto Color Emoji",sans-serif;background:#fff;color:#172c40;font-size:3.7vw;display:flex;flex-direction:column}
+header{background:#eff8ff;border-bottom:1px solid #b8d3e8;flex:none}
+.status{display:flex;justify-content:space-between;padding:1.3vw 3vw;font-size:2.6vw;font-weight:600}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:1.8vw 3vw 2vw;color:#2370b0}
+.contact{text-align:center;color:#172c40;font-weight:600;font-size:4vw}
+.avatar{margin:auto auto .7vw;border-radius:50%;background:#9cc9e8;color:white;width:9vw;height:9vw;display:grid;place-items:center;font-size:4.6vw}
+#chat{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:2.5vw 3vw;gap:2vw}
+#stack{margin-top:auto;display:flex;flex-direction:column;gap:2vw;flex-shrink:0}
+.bubble{max-width:82%;padding:2vw 3vw;border-radius:4.5vw;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.3}
+.user{align-self:flex-end;background:#2676bd;color:white;border-bottom-right-radius:1vw}
+.other{align-self:flex-start;background:#e8edf1;color:#172c40;border-bottom-left-radius:1vw}
+.dots{display:flex;gap:1.1vw;align-items:center;height:7.5vw}
+.dot{width:1.7vw;height:1.7vw;background:#8799aa;border-radius:50%;opacity:.45}
+.dot.on{opacity:1;transform:translateY(-.6vw)}
+.compose{flex:none;display:flex;align-items:flex-end;gap:1.5vw;padding:1.5vw 3vw;background:#f6f9fb;border-top:1px solid #dae5ee}
+#draft{flex:1;background:white;border:1px solid #aebfce;border-radius:4vw;padding:1.6vw 2.5vw;min-height:7vw;max-height:21vw;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.placeholder{color:#8b9baa}.send{background:#2676bd;color:white;border-radius:50%;width:6.5vw;height:6.5vw;display:grid;place-items:center;font-weight:bold}
+#keyboard{background:#cbd8e4;flex:none;padding:1.6vw 1vw 2vw}
+.keys{display:flex;gap:1vw;justify-content:center;margin-bottom:1.4vw}
+.key{display:grid;place-items:center;background:white;color:#172c40;border-radius:1.2vw;box-shadow:0 .5vw 0 #94a8ba;height:8.7vw;flex:1;min-width:0;font-size:4.5vw}
+.key.mod{background:#aebfd0;font-size:3vw;flex:1.4}.key.space{flex:5}.key.active{background:#77b6e8;transform:translateY(-.7vw)}
+</style></head><body>
+<header><div class="status"><span>•••• Wi-Fi</span><span id="clock"></span><span>100% ▰</span></div><div class="nav"><span>‹ Messages</span><div class="contact"><div class="avatar" id="avatar"></div><div id="contact"></div></div><span>ⓘ</span></div></header>
+<div id="chat"><div id="stack"></div></div>
+<div class="compose"><span style="color:#2370b0;font-size:6vw">＋</span><div id="draft"></div><span class="send">↑</span></div>
+<div id="keyboard"></div>
+<script>
+const $=id=>document.getElementById(id);
+function setup(c){$("contact").textContent=c.contact;$("avatar").textContent=Array.from(c.contact)[0]||"?";$("clock").textContent=c.clock;}
+function keyboard(active){
+ const rows=["q w e r t y u i o p","a s d f g h j k l","shift z x c v b n m delete","123 emoji space return"];
+ const labels={shift:"⇧",delete:"⌫",emoji:"☺",space:"space",return:"return"};
+ $("keyboard").replaceChildren();
+ for(const row of rows){const line=document.createElement("div");line.className="keys";
+ for(const k of row.split(" ")){const key=document.createElement("div");key.className="key"+(k.length>1||k==="123"?" mod":"")+(k==="space"?" space":"")+(k===active?" active":"");key.textContent=labels[k]||k;line.append(key);} $("keyboard").append(line);}
+}
+function draw(s){
+ const stack=$("stack");stack.replaceChildren();
+ for(const m of s.messages){const node=document.createElement("div");node.className="bubble "+m.side;node.textContent=m.text;stack.append(node);}
+ if(s.typing){const d=document.createElement("div");d.className="bubble other dots";for(let i=0;i<3;i++){const dot=document.createElement("span");dot.className="dot"+(i===s.phase?" on":"");d.append(dot);}stack.append(d);}
+ const draft=$("draft");draft.textContent=s.draft||"iMessage";draft.className=s.draft?"":"placeholder";
+ keyboard(s.key);
+ $("chat").scrollTop=$("chat").scrollHeight;draft.scrollTop=draft.scrollHeight;
+}
+</script></body></html>

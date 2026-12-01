@@ -1,0 +1,31 @@
+{
+  "contact": "Alex",
+  "clock": "19:30",
+  "initial_delay": 3,
+  "reply_delay": 5,
+  "characters_per_second": 6,
+  "seed": 2026,
+  "end_hold": 10,
+  "messages": [
+    {
+      "side": "user",
+      "text": "Hey! Are you coming tonight? 😊"
+    },
+    {
+      "side": "other",
+      "text": "Yeah! Just getting ready 😂",
+      "delay": 6,
+      "typing_seconds": 4
+    },
+    {
+      "side": "user",
+      "text": "Amazing, see you there! ❤️",
+      "delay": 5
+    },
+    {
+      "side": "other",
+      "text": "See you soon 👋",
+      "delay": 7
+    }
+  ]
+}

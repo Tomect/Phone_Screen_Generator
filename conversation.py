@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Render a scripted phone conversation to silent ProRes video."""
+import argparse
+import bisect
+import json
+import math
+import random
+import shutil
+import subprocess
+from pathlib import Path
+import regex
+
+MIN_REPLY = 5.0
+VERSION = "1.0.0"
+
+
+def number(value, name, minimum=0):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < minimum:
+        raise ValueError(f"{name} must be a finite number >= {minimum}")
+    return float(value)
+
+
+def timeline(config):
+    if not isinstance(config, dict):
+        raise ValueError("Configuration must be a JSON object")
+    messages = config.get("messages")
+    if not isinstance(messages, list) or not messages:
+        raise ValueError("messages must be a non-empty array")
+    rng = random.Random(config.get("seed", 2026))
+    speed = number(config.get("characters_per_second", 6), "characters_per_second", 0.1)
+    default_delay = number(config.get("reply_delay", 5), "reply_delay", MIN_REPLY)
+    t = 0.0
+    history = []
+    events = []
+
+    def emit(draft="", typing=False, key=""):
+        events.append((t, {"messages": [dict(m) for m in history],
+                           "draft": draft, "typing": typing, "key": key}))
+
+    emit()
+    t = number(config.get("initial_delay", 3), "initial_delay")
+    for i, m in enumerate(messages):
+        if not isinstance(m, dict) or m.get("side") not in ("user", "other"):
+            raise ValueError(f"Message {i+1}: side must be user or other")
+        body = m.get("text")
+        if not isinstance(body, str) or not body.strip():
+            raise ValueError(f"Message {i+1}: text must not be empty")
+        if i:
+            t += number(m.get("delay", default_delay), f"Message {i+1} delay", MIN_REPLY)
+        else:
+            t += number(m.get("delay", 0), "First message delay")
+        clusters = regex.findall(r"\X", body)
+        typing_time = number(m.get("typing_seconds", max(0.6, len(clusters)/speed)),
+                             f"Message {i+1} typing_seconds", 0.2)
+        if m["side"] == "user":
+            weights = [rng.uniform(.7, 1.3) for _ in clusters]
+            total = sum(weights)
+            draft = ""
+            start = t
+            for cluster, weight in zip(clusters, weights):
+                key = "space" if cluster == " " else "return" if cluster == "\n" else cluster.lower()
+                if regex.search(r"\p{Extended_Pictographic}|\p{Regional_Indicator}", cluster):
+                    key = "emoji"
+                draft += cluster
+                emit(draft=draft, key=key)
+                t += typing_time * weight / total
+                # Release the key between characters.
+                release = min(.07, typing_time * weight / total / 2)
+                t -= release
+                emit(draft=draft)
+                t += release
+            t = start + typing_time
+            emit(draft=body)
+            t += .25
+        else:
+            emit(typing=True)
+            t += typing_time
+        history.append({"side": m["side"], "text": body})
+        emit()
+    duration = t + number(config.get("end_hold", 8), "end_hold", 0.1)
+    return events, duration
+
+
+def render(config, output, width=958, height=1500, fps=30, preview=None):
+    from playwright.sync_api import sync_playwright
+    if width < 320 or height < 320 or width % 2 or height % 2 or not 1 <= fps <= 60:
+        raise ValueError("Use even dimensions >=320 and fps 1–60")
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("FFmpeg missing; install with brew install ffmpeg")
+    events, duration = timeline(config)
+    if preview is not None:
+        duration = min(duration, number(preview, "preview", 0.1))
+    frames = math.ceil(duration * fps)
+    times = [e[0] for e in events]
+    output = Path(output)
+    if output.suffix.lower() != ".mov":
+        raise ValueError("Output must end in .mov")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output.with_name(output.stem + ".partial.mov")
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+        page.goto(Path(__file__).with_name("screen.html").resolve().as_uri())
+        page.evaluate("(c) => setup(c)", {"contact": str(config.get("contact", "Alex")),
+                                         "clock": str(config.get("clock", "19:30"))})
+        page.evaluate("document.fonts.ready")
+        proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "image2pipe", "-vcodec", "png", "-framerate", str(fps), "-i", "-",
+            "-an", "-c:v", "prores_ks", "-profile:v", "1", "-pix_fmt", "yuv422p10le",
+            str(temporary)], stdin=subprocess.PIPE)
+        try:
+            previous = None
+            png = None
+            for k in range(frames):
+                now = k / fps
+                idx = bisect.bisect_right(times, now) - 1
+                state = events[idx][1]
+                phase = int((now-times[idx])*3) % 3 if state["typing"] else 0
+                signature = (idx, phase)
+                if signature != previous:
+                    page.evaluate("(s) => draw(s)", {**state, "phase": phase})
+                    png = page.screenshot(animations="disabled")
+                    previous = signature
+                proc.stdin.write(png)
+                if k % (fps*5) == 0:
+                    print(f"Rendering {k/frames:.0%}", flush=True)
+            proc.stdin.close()
+            if proc.wait():
+                raise RuntimeError("FFmpeg encoding failed")
+            temporary.replace(output)
+        except BaseException:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+            temporary.unlink(missing_ok=True)
+            raise
+        finally:
+            browser.close()
+    print(f"Saved {output.resolve()} ({frames/fps:.2f}s)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path)
+    parser.add_argument("-o", "--output", type=Path, default=Path("Conversation.mov"))
+    parser.add_argument("--width", type=int, default=958)
+    parser.add_argument("--height", type=int, default=1500)
+    parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--preview", type=float, nargs="?", const=15)
+    parser.add_argument("--validate", action="store_true")
+    parser.add_argument("--version", action="version", version=VERSION)
+    args = parser.parse_args()
+    try:
+        config = json.loads(args.config.read_text(encoding="utf-8-sig"))
+        events, duration = timeline(config)
+        if args.validate:
+            print(f"Valid: {len(config['messages'])} messages, {duration:.2f}s")
+        else:
+            render(config, args.output, args.width, args.height, args.fps, args.preview)
+    except (ValueError, OSError, RuntimeError) as exc:
+        parser.exit(1, f"Error: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()
