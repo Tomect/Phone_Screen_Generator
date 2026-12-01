@@ -1,6 +1,6 @@
 import random
 import unittest
-from short_video import engagement, plan, compact, normalisation_jobs
+from short_video import engagement, plan, compact, normalisation_jobs, decoder_command
 
 class ShortVideoTests(unittest.TestCase):
     def settings(self):
@@ -29,3 +29,9 @@ class ShortVideoTests(unittest.TestCase):
         other = dict(id=1,duration=2)
         jobs = normalisation_jobs([dict(clip=clip,frames=15),dict(clip=clip,frames=45),dict(clip=other,frames=90)],30)
         self.assertEqual(jobs, [(clip,45),(other,60)])
+
+    def test_decoder_frame_limit(self):
+        cmd = decoder_command("ffmpeg", "clip.mp4", 42)
+        self.assertEqual(cmd[cmd.index("-frames:v")+1], "42")
+        self.assertEqual(cmd[cmd.index("-stream_loop")+1], "-1")
+        self.assertEqual(cmd[-1], "-")

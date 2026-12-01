@@ -115,3 +115,7 @@ Double-click **Phone Screen Generator.command**. The native macOS menu offers cr
 ### v1.5.1 short-video preparation improvements
 
 Only videos actually scheduled in the output are normalised, and preparation is capped at the longest required source portion (full clip for replay). Terminal shows source name, preparation progress and feed visits. The intermediate H.264 encoder uses the ultrafast preset. Interrupts terminate the active preparation process and clean temporary files. Preview mode is recommended for initial checks.
+
+### v1.5.2 decoder shutdown
+
+Each FFmpeg decoder is limited to the exact number of frames scheduled for its visit, including replays. It exits normally before its stdout pipe is closed. This avoids expected broken-pipe messages without suppressing actual decoder or encoder failures.

@@ -11,7 +11,7 @@ from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 
 
 def number(value, name, minimum=0):
@@ -240,7 +240,7 @@ def main():
             render(config, args.output, args.width, args.height, args.fps, args.preview)
     except KeyboardInterrupt:
         parser.exit(130, "\nRendering cancelled.\n")
-    except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+    except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         parser.exit(1, f"Error: {exc}\n")
 
 

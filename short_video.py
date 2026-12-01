@@ -230,6 +230,13 @@ def normalise(ffmpeg, clip, path, vf, frames, fps):
             proc.stdout.close()
 
 
+def decoder_command(ffmpeg, path, frames):
+    """Bound decoder output to exactly the number of frames consumed."""
+    return [ffmpeg, "-nostdin", "-v", "error", "-stream_loop", "-1",
+            "-i", str(path), "-map", "0:v:0", "-an", "-frames:v", str(frames),
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-threads", "1", "-"]
+
+
 def render_feed(config, output, width=958, height=1500, fps=None, preview=None):
     from PIL import Image, ImageDraw
     from playwright.sync_api import sync_playwright
@@ -309,11 +316,11 @@ def render_feed(config, output, width=958, height=1500, fps=None, preview=None):
             for visit_index, visit in enumerate(visits, 1):
                 clip=visit["clip"]
                 print(f"Visit {visit_index}/{len(visits)}: {Path(clip['path']).name} ({visit['behaviour']})", flush=True)
-                decoder=subprocess.Popen([ffmpeg,"-v","error","-stream_loop","-1","-i",str(sources[clip["id"]][0]),"-an","-f","rawvideo","-pix_fmt","rgb24","-threads","1","-"],stdout=subprocess.PIPE)
+                decoder=subprocess.Popen(decoder_command(ffmpeg, sources[clip["id"]][0], visit["frames"]), stdout=subprocess.PIPE)
                 for k in range(visit["frames"]):
                     raw=decoder.stdout.read(size)
                     if len(raw)!=size:
-                        raise RuntimeError("Source decoder ended unexpectedly")
+                        raise RuntimeError(f"Source decoder ended unexpectedly: {clip['path']} (frame {k+1}/{visit['frames']})")
                     current=frame(raw,visit,k)
                     result=current
                     transition=min(settings["transition"],visit["frames"])
@@ -329,18 +336,21 @@ def render_feed(config, output, width=958, height=1500, fps=None, preview=None):
                     if written%(fps*5)==0:
                         print(f"Rendering {written/settings['frames']:.0%}",flush=True)
                 previous=current
+                status = decoder.wait(timeout=30)
                 decoder.stdout.close()
-                decoder.terminate()
-                decoder.wait()
                 decoder=None
+                if status:
+                    raise RuntimeError(f"FFmpeg decoder failed for {clip['path']} (exit {status})")
             proc.stdin.close()
             if proc.wait():
                 raise RuntimeError("FFmpeg encoding failed")
             temporary.replace(output)
         except BaseException:
             if decoder is not None:
-                decoder.kill()
+                if decoder.poll() is None:
+                    decoder.kill()
                 decoder.wait()
+                decoder.stdout.close()
             if proc.poll() is None:
                 proc.kill()
             proc.wait()
