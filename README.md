@@ -1,6 +1,6 @@
 # Phone Screen Generator
 
-Offline scripted messaging and document video generator for theatre projection, originally developed for Dear Evan Hansen (Phones 4 and 5).
+Offline scripted messaging, document and photo gallery video generator for theatre projection, originally developed for Dear Evan Hansen (Phones 3, 4 and 5).
 
 **AI development disclosure:** This application is AI-generated, developed with ChatGPT assistance. Review the source and test output before use in production.
 
@@ -79,3 +79,18 @@ Fields: title (toolbar), heading (page), content (plain text), orientation (land
 ```
 
 Version 1.2.0 adds document mode. Existing messaging configuration and CLI are retained. TikTok is not implemented.
+
+## Gallery mode (Phone 3)
+
+Version 1.3.0 imports the Pillow-based rendering engine from [Gallery Generator](https://github.com/Tomect/Gallery-Generator) (MIT). The original repository remains independent. Gallery uses the same launcher and config-driven CLI, but retains its native renderer.
+
+Copy example_gallery.json and set photos to a directory relative to the JSON file (absolute paths also work). Place private photographs in photos/ or private/. Use only photographs with permission. Supported JPEG, PNG, WEBP, TIFF and BMP; convert HEIC first. Default 1500 × 958, five minutes, 30 fps, silent ProRes 422 LT. Portrait is also available; optional width/height overrides. Set clock to an empty string for a blank status centre, or omit for the original Photos label.
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python conversation.py example_gallery.json --validate
+.venv/bin/python conversation.py example_gallery.json --preview 15 -o GalleryPreview.mov
+.venv/bin/python conversation.py example_gallery.json -o Phone3.mov
+```
+
+Gallery previews are at least six seconds. The gallery returns to its opening grid before looping. No photos are bundled. Standalone gallery.py CLI remains available. Existing messages and documents are unchanged. TikTok remains pending.

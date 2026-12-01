@@ -1,0 +1,9 @@
+{
+  "mode": "gallery",
+  "photos": "./photos",
+  "orientation": "landscape",
+  "duration": 300,
+  "fps": 30,
+  "seed": 2026,
+  "clock": ""
+}

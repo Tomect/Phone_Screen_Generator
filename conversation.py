@@ -11,7 +11,7 @@ from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 
 def number(value, name, minimum=0):
@@ -85,12 +85,43 @@ def mode_of(config):
     if not isinstance(config, dict):
         raise ValueError("Configuration must be a JSON object")
     mode = config.get("mode", "messages")
-    if mode not in ("messages", "document"):
-        raise ValueError("mode must be messages or document")
+    if mode not in ("messages", "document", "gallery"):
+        raise ValueError("mode must be messages, document or gallery")
     return mode
 
 
+def gallery_settings(config, fps=None, preview=None):
+    from PIL import Image
+    folder = config.get("photos")
+    if not isinstance(folder, str) or not folder.strip():
+        raise ValueError("photos must specify a folder")
+    folder = Path(folder).expanduser()
+    if not folder.is_dir():
+        raise ValueError("Photo folder does not exist")
+    duration = number(config.get("duration", 300), "duration", 6)
+    if preview is not None:
+        duration = min(duration, number(preview, "preview", 6))
+    fps = config.get("fps", 30) if fps is None else fps
+    seed = config.get("seed", 2026)
+    if type(fps) is not int or not 1 <= fps <= 60 or type(seed) is not int:
+        raise ValueError("fps must be an integer 1–60 and seed an integer")
+    for path in folder.rglob("*"):
+        if path.suffix.lower() not in (".jpg",".jpeg",".png",".webp",".tif",".tiff",".bmp"):
+            continue
+        try:
+            with Image.open(path) as image:
+                image.verify()
+            break
+        except (OSError, ValueError):
+            continue
+    else:
+        raise ValueError("No readable photographs found")
+    return folder, duration, fps, seed
+
+
 def build_timeline(config):
+    if mode_of(config) == "gallery":
+        raise ValueError("Gallery uses its own frame renderer")
     if mode_of(config) == "document":
         from document import document_timeline
         return document_timeline(config)
@@ -98,17 +129,22 @@ def build_timeline(config):
 
 
 def dimensions(config, width=None, height=None):
-    orientation = config.get("orientation", "landscape" if mode_of(config) == "document" else "portrait")
+    orientation = config.get("orientation", "landscape" if mode_of(config) in ("document", "gallery") else "portrait")
     if orientation not in ("portrait", "landscape"):
         raise ValueError("orientation must be portrait or landscape")
     w, h = (1500, 958) if orientation == "landscape" else (958, 1500)
     return width if width is not None else w, height if height is not None else h
 
 
-def render(config, output, width=None, height=None, fps=30, preview=None):
+def render(config, output, width=None, height=None, fps=None, preview=None):
     mode = mode_of(config)
     width, height = dimensions(config, width, height)
+    if mode == "gallery":
+        from gallery import render_gallery
+        folder, duration, gallery_fps, seed = gallery_settings(config, fps, preview)
+        return render_gallery(folder, output, duration, gallery_fps, width, seed, height, config.get("clock", "Photos") or "")
     from playwright.sync_api import sync_playwright
+    fps = 30 if fps is None else fps
     if width < 320 or height < 320 or width % 2 or height % 2 or not 1 <= fps <= 60:
         raise ValueError("Use even dimensions >=320 and fps 1–60")
     ffmpeg = shutil.which("ffmpeg")
@@ -175,14 +211,21 @@ def main():
     parser.add_argument("-o", "--output", type=Path, default=Path("PhoneScreen.mov"))
     parser.add_argument("--width", type=int)
     parser.add_argument("--height", type=int)
-    parser.add_argument("--fps", type=int, default=30)
+    parser.add_argument("--fps", type=int)
     parser.add_argument("--preview", type=float, nargs="?", const=15)
     parser.add_argument("--validate", action="store_true")
     parser.add_argument("--version", action="version", version=VERSION)
     args = parser.parse_args()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8-sig"))
-        events, duration = build_timeline(config)
+        if mode_of(config) == "gallery":
+            folder = config.get("photos")
+            if not isinstance(folder, str) or not folder.strip():
+                raise ValueError("photos must specify a folder")
+            config["photos"] = str((args.config.resolve().parent / Path(folder).expanduser()).resolve())
+            _, duration, _, _ = gallery_settings(config, args.fps, args.preview)
+        else:
+            events, duration = build_timeline(config)
         if args.validate:
             print(f"Valid: {mode_of(config)}, {duration:.2f}s")
         else:

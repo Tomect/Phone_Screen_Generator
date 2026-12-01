@@ -7,7 +7,7 @@ if ! command -v python3 >/dev/null || ! command -v ffmpeg >/dev/null; then
 fi
 if [[ ! -x .venv/bin/python ]]; then python3 -m venv .venv || exit 1; fi
 PY=.venv/bin/python
-if ! "$PY" -c 'import playwright, regex' 2>/dev/null; then
+if ! "$PY" -c 'import playwright, regex, PIL' 2>/dev/null; then
   "$PY" -m pip install -r requirements.txt || exit 1
 fi
 if ! "$PY" -c 'from playwright.sync_api import sync_playwright; import pathlib; p=sync_playwright().start(); assert pathlib.Path(p.chromium.executable_path).exists(); p.stop()' 2>/dev/null; then
