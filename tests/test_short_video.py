@@ -1,6 +1,6 @@
 import random
 import unittest
-from short_video import engagement, plan, compact
+from short_video import engagement, plan, compact, normalisation_jobs
 
 class ShortVideoTests(unittest.TestCase):
     def settings(self):
@@ -23,3 +23,9 @@ class ShortVideoTests(unittest.TestCase):
     def test_format(self):
         self.assertEqual(compact(1200),"1.2K")
         self.assertEqual(compact(1000000),"1M")
+
+    def test_normalisation_only_used_frames(self):
+        clip = dict(id=0,duration=10)
+        other = dict(id=1,duration=2)
+        jobs = normalisation_jobs([dict(clip=clip,frames=15),dict(clip=clip,frames=45),dict(clip=other,frames=90)],30)
+        self.assertEqual(jobs, [(clip,45),(other,60)])

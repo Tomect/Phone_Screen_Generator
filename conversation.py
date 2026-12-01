@@ -11,7 +11,7 @@ from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 
 
 def number(value, name, minimum=0):
@@ -238,7 +238,9 @@ def main():
             print(f"Valid: {mode_of(config)}, {duration:.2f}s")
         else:
             render(config, args.output, args.width, args.height, args.fps, args.preview)
-    except (ValueError, OSError, RuntimeError) as exc:
+    except KeyboardInterrupt:
+        parser.exit(130, "\nRendering cancelled.\n")
+    except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Error: {exc}\n")
 
 

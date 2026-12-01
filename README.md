@@ -111,3 +111,7 @@ Paths are relative to the configuration file. Edit username, description (Unicod
 ## Home menu (v1.5.0)
 
 Double-click **Phone Screen Generator.command**. The native macOS menu offers creating configurations for all four generators, editing JSON in TextEdit, validating configurations, rendering previews or full videos, and running automated tests. Select a media folder for gallery or short-video configuration creation. Rendering progress is shown in Terminal; the menu returns after each operation. Cancel returns to the menu except at the top level, where it exits. Existing configuration files and output videos are protected against overwriting by this menu. The old launchers and CLI remain available. The home menu is AI-generated with ChatGPT assistance and requires macOS (AppleScript dialogs); it does not require Tkinter.
+
+### v1.5.1 short-video preparation improvements
+
+Only videos actually scheduled in the output are normalised, and preparation is capped at the longest required source portion (full clip for replay). Terminal shows source name, preparation progress and feed visits. The intermediate H.264 encoder uses the ultrafast preset. Interrupts terminate the active preparation process and clean temporary files. Preview mode is recommended for initial checks.

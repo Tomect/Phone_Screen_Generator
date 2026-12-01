@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import time
 import os
 import random
 import shutil
@@ -189,6 +190,46 @@ def compact(n):
     return str(n)
 
 
+def normalisation_jobs(visits, fps):
+    """Only prepare sources and source frames actually needed by the feed."""
+    jobs = {}
+    for visit in visits:
+        clip = visit["clip"]
+        needed = min(visit["frames"], max(1, round(clip["duration"] * fps)))
+        key = clip["id"]
+        if key not in jobs or needed > jobs[key][1]:
+            jobs[key] = (clip, needed)
+    return list(jobs.values())
+
+
+def normalise(ffmpeg, clip, path, vf, frames, fps):
+    cmd = [ffmpeg, "-nostdin", "-v", "error", "-y", "-progress", "pipe:1",
+           "-nostats", "-i", clip["path"], "-map", "0:v:0", "-an",
+           "-vf", vf, "-frames:v", str(frames), "-c:v", "libx264",
+           "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", str(path)]
+    with tempfile.TemporaryFile(mode="w+t") as errors:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=errors, text=True)
+        last = 0.
+        try:
+            for line in proc.stdout:
+                if line.startswith("frame="):
+                    now = time.monotonic()
+                    if now-last >= 1:
+                        count = int(line.split("=",1)[1].strip())
+                        print(f"  Preparing source: {min(100, count*100/frames):.0f}% ({count}/{frames} frames)", flush=True)
+                        last = now
+            if proc.wait():
+                errors.seek(0)
+                raise RuntimeError(f"FFmpeg could not prepare {clip['path']}: {errors.read().strip()}")
+        except BaseException:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+            raise
+        finally:
+            proc.stdout.close()
+
+
 def render_feed(config, output, width=958, height=1500, fps=None, preview=None):
     from PIL import Image, ImageDraw
     from playwright.sync_api import sync_playwright
@@ -234,14 +275,19 @@ def render_feed(config, output, width=958, height=1500, fps=None, preview=None):
             return cache[key]
         # Normalise each source once. Raw video is streamed per visit, not retained in RAM.
         sources={}
-        for clip in clips:
+        jobs = normalisation_jobs(visits, fps)
+        print(f"Preparing {len(jobs)} source videos for {settings['frames']/fps:.1f}s feed ({len(visits)} visits)", flush=True)
+        for index, (clip, needed) in enumerate(jobs, 1):
+            print(f"[{index}/{len(jobs)}] {Path(clip['path']).name} — up to {needed/fps:.1f}s", flush=True)
             path=Path(temp)/f"{clip['id']}.mp4"
             if clip["fit"]=="cover":
                 vf=f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},setsar=1,fps={fps}"
             else:
                 vf=f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps}"
-            subprocess.run([ffmpeg,"-v","error","-y","-i",clip["path"],"-map","0:v:0","-an","-vf",vf,"-c:v","libx264","-preset","veryfast","-crf","18","-pix_fmt","yuv420p",str(path)],check=True)
+            normalise(ffmpeg, clip, path, vf, needed, fps)
+            print("  Source ready", flush=True)
             sources[clip["id"]]=(path,probe(path)["duration"])
+        print("Source preparation complete. Rendering feed…", flush=True)
         proc=subprocess.Popen([ffmpeg,"-v","error","-y","-f","rawvideo","-pixel_format","rgb24","-video_size",f"{width}x{height}","-framerate",str(fps),"-i","-","-an","-c:v","prores_ks","-profile:v","1","-pix_fmt","yuv422p10le",str(temporary)],stdin=subprocess.PIPE)
         decoder=None
         written=0
@@ -253,15 +299,16 @@ def render_feed(config, output, width=958, height=1500, fps=None, preview=None):
             img=Image.frombytes("RGB",(width,height),raw)
             layer=overlay(clip,liked,saved)
             img.paste(layer,(0,0),layer)
-            length=max(1,round(sources[clip["id"]][1]*fps))
+            length=max(1,round(clip["duration"]*fps))
             y=round(height*.91)
             draw=ImageDraw.Draw(img)
             draw.rectangle((0,y,width,y+max(2,width//300)),fill="#777777")
             draw.rectangle((0,y,round(width*((k%length)+1)/length),y+max(2,width//300)),fill="white")
             return img
         try:
-            for visit in visits:
+            for visit_index, visit in enumerate(visits, 1):
                 clip=visit["clip"]
+                print(f"Visit {visit_index}/{len(visits)}: {Path(clip['path']).name} ({visit['behaviour']})", flush=True)
                 decoder=subprocess.Popen([ffmpeg,"-v","error","-stream_loop","-1","-i",str(sources[clip["id"]][0]),"-an","-f","rawvideo","-pix_fmt","rgb24","-threads","1","-"],stdout=subprocess.PIPE)
                 for k in range(visit["frames"]):
                     raw=decoder.stdout.read(size)
