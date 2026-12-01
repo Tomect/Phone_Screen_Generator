@@ -1,0 +1,33 @@
+{
+  "mode": "document",
+  "title": "English – The Impact of Social Media",
+  "heading": "The Impact of Social Media",
+  "orientation": "landscape",
+  "show_keyboard": false,
+  "characters_per_second": 5,
+  "simulate_mistakes": true,
+  "mistake_probability": 0.03,
+  "initial_delay": 3,
+  "sentence_pause": 1.5,
+  "paragraph_pause": 3,
+  "end_hold": 15,
+  "actions": [
+    {
+      "type": "type",
+      "text": "Social media has changed the way we communicate. It makes it easier to stay connected, but it can also make us feel more alone.\n\nPeople often compare their own lives to the things they see online. Everyone wants to look perfect."
+    },
+    {
+      "type": "pause",
+      "seconds": 5
+    },
+    {
+      "type": "rewrite",
+      "count": 32,
+      "text": "It can feel like everyone else has a perfect life."
+    },
+    {
+      "type": "type",
+      "text": "\n\nHowever, the pictures we share do not always tell the whole story. A person can have hundreds of followers and still feel like nobody really knows them."
+    }
+  ]
+}

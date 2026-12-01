@@ -11,7 +11,7 @@ from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.0.0"
+VERSION = "1.2.0"
 
 
 def number(value, name, minimum=0):
@@ -81,14 +81,40 @@ def timeline(config):
     return events, duration
 
 
-def render(config, output, width=958, height=1500, fps=30, preview=None):
+def mode_of(config):
+    if not isinstance(config, dict):
+        raise ValueError("Configuration must be a JSON object")
+    mode = config.get("mode", "messages")
+    if mode not in ("messages", "document"):
+        raise ValueError("mode must be messages or document")
+    return mode
+
+
+def build_timeline(config):
+    if mode_of(config) == "document":
+        from document import document_timeline
+        return document_timeline(config)
+    return timeline(config)
+
+
+def dimensions(config, width=None, height=None):
+    orientation = config.get("orientation", "landscape" if mode_of(config) == "document" else "portrait")
+    if orientation not in ("portrait", "landscape"):
+        raise ValueError("orientation must be portrait or landscape")
+    w, h = (1500, 958) if orientation == "landscape" else (958, 1500)
+    return width if width is not None else w, height if height is not None else h
+
+
+def render(config, output, width=None, height=None, fps=30, preview=None):
+    mode = mode_of(config)
+    width, height = dimensions(config, width, height)
     from playwright.sync_api import sync_playwright
     if width < 320 or height < 320 or width % 2 or height % 2 or not 1 <= fps <= 60:
         raise ValueError("Use even dimensions >=320 and fps 1–60")
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("FFmpeg missing; install with brew install ffmpeg")
-    events, duration = timeline(config)
+    events, duration = build_timeline(config)
     if preview is not None:
         duration = min(duration, number(preview, "preview", 0.1))
     frames = math.ceil(duration * fps)
@@ -101,9 +127,12 @@ def render(config, output, width=958, height=1500, fps=30, preview=None):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
-        page.goto(Path(__file__).with_name("screen.html").resolve().as_uri())
-        page.evaluate("(c) => setup(c)", {"contact": str(config.get("contact", "Alex")),
-                                         "clock": str(config.get("clock", "19:30"))})
+        page.goto(Path(__file__).with_name("document.html" if mode == "document" else "screen.html").resolve().as_uri())
+        if mode == "document":
+            page.evaluate("(c) => setup(c)", config)
+        else:
+            page.evaluate("(c) => setup(c)", {"contact": str(config.get("contact", "Alex")),
+                                             "clock": str(config.get("clock", "19:30"))})
         page.evaluate("document.fonts.ready")
         proc = subprocess.Popen([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
             "-f", "image2pipe", "-vcodec", "png", "-framerate", str(fps), "-i", "-",
@@ -116,7 +145,7 @@ def render(config, output, width=958, height=1500, fps=30, preview=None):
                 now = k / fps
                 idx = bisect.bisect_right(times, now) - 1
                 state = events[idx][1]
-                phase = int((now-times[idx])*3) % 3 if state["typing"] else 0
+                phase = int(now*2) % 2 if mode == "document" else (int((now-times[idx])*3) % 3 if state["typing"] else 0)
                 signature = (idx, phase)
                 if signature != previous:
                     page.evaluate("(s) => draw(s)", {**state, "phase": phase})
@@ -143,9 +172,9 @@ def render(config, output, width=958, height=1500, fps=30, preview=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
-    parser.add_argument("-o", "--output", type=Path, default=Path("Conversation.mov"))
-    parser.add_argument("--width", type=int, default=958)
-    parser.add_argument("--height", type=int, default=1500)
+    parser.add_argument("-o", "--output", type=Path, default=Path("PhoneScreen.mov"))
+    parser.add_argument("--width", type=int)
+    parser.add_argument("--height", type=int)
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--preview", type=float, nargs="?", const=15)
     parser.add_argument("--validate", action="store_true")
@@ -153,9 +182,9 @@ def main():
     args = parser.parse_args()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8-sig"))
-        events, duration = timeline(config)
+        events, duration = build_timeline(config)
         if args.validate:
-            print(f"Valid: {len(config['messages'])} messages, {duration:.2f}s")
+            print(f"Valid: {mode_of(config)}, {duration:.2f}s")
         else:
             render(config, args.output, args.width, args.height, args.fps, args.preview)
     except (ValueError, OSError, RuntimeError) as exc:

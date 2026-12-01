@@ -1,6 +1,6 @@
-# Text Convo Generator
+# Phone Screen Generator
 
-Offline scripted text-message video generator for theatre projection, originally developed for Dear Evan Hansen (Phone 5).
+Offline scripted messaging and document video generator for theatre projection, originally developed for Dear Evan Hansen (Phones 4 and 5).
 
 **AI development disclosure:** This application is AI-generated, developed with ChatGPT assistance. Review the source and test output before use in production.
 
@@ -22,7 +22,7 @@ python3 -m venv .venv
 .venv/bin/python -m playwright install chromium
 ```
 
-Double-click **Launch Conversation.command** (or run it using bash). It prompts for a JSON config and output file. Initial dependency and Chromium installation require internet; rendering is local and offline.
+Double-click **Launch Phone Screen.command** (the existing Launch Conversation.command also works) (or run it using bash). It prompts for a JSON config and output file. Initial dependency and Chromium installation require internet; rendering is local and offline.
 
 ## Conversation configuration
 
@@ -54,7 +54,7 @@ Invalid delays below 5 seconds are rejected rather than silently shortened. The 
 .venv/bin/python conversation.py example.json --width 958 --height 1500 --fps 30 -o Conversation.mov
 ```
 
-Default output: 958 × 1500 pixels, 30 fps, silent ProRes 422 LT. The portrait ratio is the inverse of the previously measured landscape opening; override width and height if the portrait opening differs. Output is screen-only. In QLab, scale uniformly and loop if desired; each loop restarts with an empty conversation, rather than seamlessly continuing the chat.
+Default messaging output: 958 × 1500 pixels, 30 fps, silent ProRes 422 LT. The portrait ratio is the inverse of the previously measured landscape opening; override width and height if the portrait opening differs. Output is screen-only. In QLab, scale uniformly and loop if desired; each loop restarts with an empty conversation, rather than seamlessly continuing the chat.
 
 ## Tests
 
@@ -65,3 +65,17 @@ Default output: 958 × 1500 pixels, 30 fps, silent ProRes 422 LT. The portrait r
 Tests cover timeline behaviour, emoji clusters, validation and timing. A browser/FFmpeg render and QLab playback must also be checked on the show Mac.
 
 The keyboard is simulated; punctuation and emoji appear in the draft but do not switch to separate keyboard layouts. The status clock is static.
+
+## Document mode (Phone 4)
+
+Use [example_document.json](example_document.json). Set mode to document; older configs without mode remain messages. Default document output is landscape 1500 × 958, with no keyboard. Both modes use the shared ProRes renderer.
+
+Fields: title (toolbar), heading (page), content (plain text), orientation (landscape or portrait), show_keyboard (boolean), characters_per_second, simulate_mistakes, mistake_probability (0–1), initial_delay, sentence_pause, paragraph_pause, end_hold, seed. Alternatively supply actions instead of content: type with text, pause with seconds, rewrite with count (number of trailing grapheme clusters), text and optional selection_seconds. Rewrites select and replace trailing text only. Word count is whitespace-based. Saving indicator is simulated.
+
+```sh
+.venv/bin/python conversation.py example_document.json --validate
+.venv/bin/python conversation.py example_document.json --preview 20 -o DocumentPreview.mov
+.venv/bin/python conversation.py example_document.json -o Phone4.mov
+```
+
+Version 1.2.0 adds document mode. Existing messaging configuration and CLI are retained. TikTok is not implemented.
