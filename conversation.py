@@ -11,7 +11,7 @@ from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 
 
 def number(value, name, minimum=0):

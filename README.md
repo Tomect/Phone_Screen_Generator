@@ -22,7 +22,7 @@ python3 -m venv .venv
 .venv/bin/python -m playwright install chromium
 ```
 
-Double-click **Launch Phone Screen.command** (the existing Launch Conversation.command also works) (or run it using bash). It prompts for a JSON config and output file. Initial dependency and Chromium installation require internet; rendering is local and offline.
+Double-click **Phone Screen Generator.command** for the home menu (recommended), or **Launch Phone Screen.command** for direct rendering (the existing Launch Conversation.command also works) (or run it using bash). It prompts for a JSON config and output file. Initial dependency and Chromium installation require internet; rendering is local and offline.
 
 ## Conversation configuration
 
@@ -107,3 +107,7 @@ python3 short_video.py /path/to/videos -o private/feed.json
 ```
 
 Paths are relative to the configuration file. Edit username, description (Unicode/emoji), likes, comments, bookmarks, shares, optional profile_picture, sound, enabled, fit (cover/contain), and scroll (immediate/most/replay/random). Null or empty counts generate seeded values; zero is explicit. Ratios per 10 likes: 1 comment, 2 bookmarks, 0.5 shares, with configurable variation. Random viewing never immediately skips; only explicit immediate entries do. Most watches 70–95%; replay watches 110–140%. Default random weights 70/30. Videos reshuffle each pass; viewing duration is sampled again, but engagement metadata and simulated likes/bookmarks persist. Target duration is frame-rounded; final visit can be truncated. Default 300 seconds, 958 × 1500, 30 fps, silent ProRes 422 LT. Source audio is not supported. Smooth vertical swipe uses a held outgoing frame and playing incoming video. A progress bar resets at source loop boundaries. The last frame does not seamlessly join the first; QLab looping will restart the feed. No rotating sound disc in this version. Temporary normalised copies require disk space. Keep private videos and JSON in ignored private/ or videos/ directories. No network required after installation.
+
+## Home menu (v1.5.0)
+
+Double-click **Phone Screen Generator.command**. The native macOS menu offers creating configurations for all four generators, editing JSON in TextEdit, validating configurations, rendering previews or full videos, and running automated tests. Select a media folder for gallery or short-video configuration creation. Rendering progress is shown in Terminal; the menu returns after each operation. Cancel returns to the menu except at the top level, where it exits. Existing configuration files and output videos are protected against overwriting by this menu. The old launchers and CLI remain available. The home menu is AI-generated with ChatGPT assistance and requires macOS (AppleScript dialogs); it does not require Tkinter.
