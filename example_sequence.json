@@ -1,0 +1,115 @@
+{
+  "orientation": "portrait",
+  "clock": "",
+  "date": "",
+  "wallpaper": null,
+  "end_hold": 5,
+  "seed": 2026,
+  "mode": "sequence",
+  "photos": null,
+  "weather": {
+    "location": "Local weather",
+    "temperature": "16°",
+    "condition": "Cloudy",
+    "forecast": [
+      {
+        "title": "Tomorrow",
+        "body": "Partly cloudy · 18°"
+      }
+    ]
+  },
+  "calendar": [
+    {
+      "title": "School",
+      "body": "08:30 – 15:15"
+    },
+    {
+      "title": "Therapy",
+      "body": "16:30"
+    }
+  ],
+  "restaurants": [
+    {
+      "title": "Pizza",
+      "body": "25–35 min"
+    },
+    {
+      "title": "Burgers",
+      "body": "30–45 min"
+    }
+  ],
+  "reminders": [
+    {
+      "title": "Today's letter",
+      "body": "Not completed"
+    },
+    {
+      "title": "Medication",
+      "body": "Evening reminder"
+    }
+  ],
+  "inbox": [
+    {
+      "title": "Mum",
+      "body": "Don't forget your appointment."
+    }
+  ],
+  "actions": [
+    {
+      "type": "wait",
+      "seconds": 3
+    },
+    {
+      "type": "notification",
+      "app": "Reminders",
+      "title": "Today's letter",
+      "body": "Write today's letter"
+    },
+    {
+      "type": "wait",
+      "seconds": 3
+    },
+    {
+      "type": "unlock"
+    },
+    {
+      "type": "wait",
+      "seconds": 2
+    },
+    {
+      "type": "open",
+      "app": "notes"
+    },
+    {
+      "type": "type",
+      "text": "Dear Evan Hansen,\n",
+      "speed": 4
+    },
+    {
+      "type": "wait",
+      "seconds": 5
+    },
+    {
+      "type": "type",
+      "text": "I don't know where to start.",
+      "speed": 3
+    },
+    {
+      "type": "wait",
+      "seconds": 5
+    },
+    {
+      "type": "clear"
+    },
+    {
+      "type": "wait",
+      "seconds": 2
+    },
+    {
+      "type": "home"
+    },
+    {
+      "type": "lock"
+    }
+  ]
+}

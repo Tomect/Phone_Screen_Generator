@@ -8,7 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MODES = {"Text conversation": "example.json", "Document / homework": "example_document.json",
-         "Photo gallery": "example_gallery.json", "Short-form video": None}
+         "Photo gallery": "example_gallery.json", "Short-form video": None,
+         "Lock screen": "example_lockscreen.json", "Home screen": "example_homescreen.json",
+         "Notes": "example_notes.json", "Phone sequence": "example_sequence.json",
+         "DND notification burst": "example_dnd_burst.json", "Portrait photo gallery": "example_gallery.json"}
 ACTIONS = ["Create configuration", "Edit configuration", "Validate configuration",
            "Render preview", "Render full video", "Run automated tests", "Quit"]
 
@@ -71,12 +74,12 @@ def edit(path):
 
 def create(mode):
     folder = None
-    if mode in ("Photo gallery", "Short-form video"):
+    if mode in ("Photo gallery", "Portrait photo gallery", "Short-form video"):
         folder = file_dialog("Select the source media folder", folder=True)
         if folder is None:
             return
     filename = {"Text conversation":"conversation.json","Document / homework":"document.json",
-                "Photo gallery":"gallery.json","Short-form video":"short_video.json"}[mode]
+                "Photo gallery":"gallery.json","Short-form video":"short_video.json"}.get(mode, mode.lower().replace(" ","_")+".json")
     output = save_dialog("Save editable JSON configuration", filename, ".json")
     if output is None:
         return
@@ -87,8 +90,9 @@ def create(mode):
             return
     else:
         config = json.loads((ROOT / MODES[mode]).read_text(encoding="utf-8"))
-        if mode == "Photo gallery":
+        if mode in ("Photo gallery","Portrait photo gallery"):
             config["photos"] = os.path.relpath(folder, output.parent)
+            if mode == "Portrait photo gallery": config["orientation"]="portrait"
         if mode == "Text conversation":
             config["mode"] = "messages"
             config["clock"] = ""

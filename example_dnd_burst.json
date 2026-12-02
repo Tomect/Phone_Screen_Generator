@@ -1,0 +1,104 @@
+{
+  "orientation": "portrait",
+  "clock": "",
+  "date": "",
+  "wallpaper": null,
+  "end_hold": 20,
+  "seed": 2026,
+  "mode": "lockscreen",
+  "dnd": true,
+  "max_visible_notifications": 5,
+  "actions": [
+    {
+      "type": "wait",
+      "seconds": 2
+    },
+    {
+      "type": "burst",
+      "interval": 0.4,
+      "jitter": 0.15,
+      "notifications": [
+        {
+          "app": "Messages",
+          "title": "New message",
+          "body": "Are you coming?"
+        },
+        {
+          "app": "Social",
+          "title": "New reaction",
+          "body": "Someone liked your post"
+        },
+        {
+          "app": "Mail",
+          "title": "New email",
+          "body": "School update"
+        },
+        {
+          "app": "Calendar",
+          "title": "Reminder",
+          "body": "Don't forget tomorrow"
+        },
+        {
+          "app": "Messages",
+          "title": "New message",
+          "body": "Are you coming?"
+        },
+        {
+          "app": "Social",
+          "title": "New reaction",
+          "body": "Someone liked your post"
+        },
+        {
+          "app": "Mail",
+          "title": "New email",
+          "body": "School update"
+        },
+        {
+          "app": "Calendar",
+          "title": "Reminder",
+          "body": "Don't forget tomorrow"
+        },
+        {
+          "app": "Messages",
+          "title": "New message",
+          "body": "Are you coming?"
+        },
+        {
+          "app": "Social",
+          "title": "New reaction",
+          "body": "Someone liked your post"
+        },
+        {
+          "app": "Mail",
+          "title": "New email",
+          "body": "School update"
+        },
+        {
+          "app": "Calendar",
+          "title": "Reminder",
+          "body": "Don't forget tomorrow"
+        },
+        {
+          "app": "Messages",
+          "title": "New message",
+          "body": "Are you coming?"
+        },
+        {
+          "app": "Social",
+          "title": "New reaction",
+          "body": "Someone liked your post"
+        },
+        {
+          "app": "Mail",
+          "title": "New email",
+          "body": "School update"
+        },
+        {
+          "app": "Calendar",
+          "title": "Reminder",
+          "body": "Don't forget tomorrow"
+        }
+      ]
+    }
+  ]
+}

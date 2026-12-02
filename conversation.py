@@ -11,7 +11,7 @@ from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.5.2"
+VERSION = "1.6.0"
 
 
 def number(value, name, minimum=0):
@@ -85,8 +85,8 @@ def mode_of(config):
     if not isinstance(config, dict):
         raise ValueError("Configuration must be a JSON object")
     mode = config.get("mode", "messages")
-    if mode not in ("messages", "document", "gallery", "short_video"):
-        raise ValueError("mode must be messages, document, gallery or short_video")
+    if mode not in ("messages", "document", "gallery", "short_video", "lockscreen", "homescreen", "notes", "sequence"):
+        raise ValueError("Unknown generator mode")
     return mode
 
 
@@ -120,6 +120,9 @@ def gallery_settings(config, fps=None, preview=None):
 
 
 def build_timeline(config):
+    if mode_of(config) in ("lockscreen", "homescreen", "notes", "sequence"):
+        from phone import phone_timeline
+        return phone_timeline(config)
     if mode_of(config) == "gallery":
         raise ValueError("Gallery uses its own frame renderer")
     if mode_of(config) == "document":
@@ -146,6 +149,10 @@ def render(config, output, width=None, height=None, fps=None, preview=None):
         from gallery import render_gallery
         folder, duration, gallery_fps, seed = gallery_settings(config, fps, preview)
         return render_gallery(folder, output, duration, gallery_fps, width, seed, height, config.get("clock", "Photos") or "")
+    shell = mode in ("lockscreen", "homescreen", "notes", "sequence")
+    if shell:
+        from phone import assets
+        config = assets(config)
     from playwright.sync_api import sync_playwright
     fps = 30 if fps is None else fps
     if width < 320 or height < 320 or width % 2 or height % 2 or not 1 <= fps <= 60:
@@ -166,8 +173,8 @@ def render(config, output, width=None, height=None, fps=None, preview=None):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
-        page.goto(Path(__file__).with_name("document.html" if mode == "document" else "screen.html").resolve().as_uri())
-        if mode == "document":
+        page.goto(Path(__file__).with_name("phone.html" if shell else "document.html" if mode == "document" else "screen.html").resolve().as_uri())
+        if shell or mode == "document":
             page.evaluate("(c) => setup(c)", config)
         else:
             page.evaluate("(c) => setup(c)", {"contact": str(config.get("contact", "Alex")),
@@ -184,10 +191,16 @@ def render(config, output, width=None, height=None, fps=None, preview=None):
                 now = k / fps
                 idx = bisect.bisect_right(times, now) - 1
                 state = events[idx][1]
-                phase = int(now*2) % 2 if mode == "document" else (int((now-times[idx])*3) % 3 if state["typing"] else 0)
-                signature = (idx, phase)
+                progress = 0
+                if shell:
+                    phase = int(now*2)%2 if state["screen"]=="notes" else 0
+                    if state["transition"] and idx+1<len(times):
+                        progress = min(1,(now-times[idx])/max(.001,times[idx+1]-times[idx]))
+                else:
+                    phase = int(now*2) % 2 if mode == "document" else (int((now-times[idx])*3) % 3 if state["typing"] else 0)
+                signature = (idx, phase, progress)
                 if signature != previous:
-                    page.evaluate("(s) => draw(s)", {**state, "phase": phase})
+                    page.evaluate("(s) => draw(s)", {**state, "phase": phase, "progress": progress})
                     png = page.screenshot(animations="disabled")
                     previous = signature
                 proc.stdin.write(png)
@@ -221,7 +234,12 @@ def main():
     args = parser.parse_args()
     try:
         config = json.loads(args.config.read_text(encoding="utf-8-sig"))
-        if mode_of(config) == "short_video":
+        if mode_of(config) in ("lockscreen", "homescreen", "notes", "sequence"):
+            from phone import assets
+            config["_base"] = str(args.config.resolve().parent)
+            if args.validate: assets(config)
+            events, duration = build_timeline(config)
+        elif mode_of(config) == "short_video":
             from short_video import prepare, plan
             config["_base"] = str(args.config.resolve().parent)
             clips, settings = prepare(config, args.fps, args.preview)

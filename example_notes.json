@@ -1,0 +1,22 @@
+{
+  "orientation": "portrait",
+  "clock": "",
+  "date": "",
+  "wallpaper": null,
+  "end_hold": 5,
+  "seed": 2026,
+  "mode": "notes",
+  "actions": [
+    {
+      "type": "type",
+      "text": "Dear Evan Hansen,\n"
+    },
+    {
+      "type": "wait",
+      "seconds": 5
+    },
+    {
+      "type": "clear"
+    }
+  ]
+}
