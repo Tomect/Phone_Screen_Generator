@@ -44,12 +44,13 @@ def phone_timeline(config):
     if type(dnd) is not bool:
         raise ValueError("dnd must be boolean")
     state={"screen":screen,"dnd":dnd,"notifications":[],"text":"","selection":False,
-           "photo":-1,"scroll":0,"transition":None}
+           "photo":-1,"scroll":0,"transition":None,"sound_event":None}
     t=0.
     events=[]
     rng=random.Random(config.get("seed",2026))
     def emit():
         events.append((t,copy.deepcopy(state)))
+        state["sound_event"]=None
     def switch(target,seconds):
         nonlocal t
         state["transition"]={"from":state["screen"],"to":target}
@@ -85,6 +86,9 @@ def phone_timeline(config):
                 if i:t+=max(.05,interval+rng.uniform(-jitter,jitter))
                 state["notifications"].append({k:str(n.get(k,v)) for k,v in
                     (("app","Messages"),("title","New notification"),("body",""))})
+                sound=n.get("sound",a.get("sound",True))
+                if type(sound) is not bool: raise ValueError("Notification sound must be boolean")
+                state["sound_event"]=sound
                 emit()
         elif kind=="clear_notifications":
             state["notifications"]=[];emit()

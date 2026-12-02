@@ -7,11 +7,12 @@ import math
 import random
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 import regex
 
 MIN_REPLY = 5.0
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 
 
 def number(value, name, minimum=0):
@@ -209,6 +210,16 @@ def render(config, output, width=None, height=None, fps=None, preview=None):
             proc.stdin.close()
             if proc.wait():
                 raise RuntimeError("FFmpeg encoding failed")
+            if shell:
+                from notification_audio import write_track
+                with tempfile.TemporaryDirectory(prefix="phone-audio-") as tmp:
+                    wav = Path(tmp)/"notifications.wav"
+                    if write_track(config, events, fps, frames, wav, ffmpeg):
+                        mixed = Path(tmp)/"mixed.mov"
+                        subprocess.run([ffmpeg,"-nostdin","-v","error","-y","-i",str(temporary),
+                                        "-i",str(wav),"-map","0:v:0","-map","1:a:0",
+                                        "-c:v","copy","-c:a","pcm_s16le",str(mixed)],check=True)
+                        shutil.copyfile(mixed,temporary)
             temporary.replace(output)
         except BaseException:
             if proc.poll() is None:
@@ -237,7 +248,10 @@ def main():
         if mode_of(config) in ("lockscreen", "homescreen", "notes", "sequence"):
             from phone import assets
             config["_base"] = str(args.config.resolve().parent)
-            if args.validate: assets(config)
+            if args.validate:
+                assets(config)
+                from notification_audio import settings
+                settings(config)
             events, duration = build_timeline(config)
         elif mode_of(config) == "short_video":
             from short_video import prepare, plan
